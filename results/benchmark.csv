@@ -1,0 +1,5 @@
+method,n_negative,false_alerts,n_positive,missed,auroc
+score,30000,45,10000,166,0.9984685
+persistent_split,30000,58,10000,2750,0.9949113
+split_snr,30000,62,10000,10000,0.6785447
+max_jump,30000,32,10000,10000,0.4128108

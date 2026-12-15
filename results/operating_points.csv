@@ -1,0 +1,3 @@
+mode,threshold,eligible,review,subset,tolerance,a0_review,late_majority,late_majority_gap,a0_other,other_late_majority,repairable,expected_majority,expected_majority_gap
+primary,1.535604248912402,2826,386,all,0.2,78,56,52,484,16,78,13.7843,4.3941
+strict,1.7051960625030098,2826,323,all,0.2,65,47,44,497,15,65,11.1074,3.7642

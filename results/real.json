@@ -1,0 +1,43 @@
+{
+  "total": 2895,
+  "by_status": {
+    "ok": 2826,
+    "instrument_nonfinite": 1,
+    "masked": 48,
+    "empty": 4,
+    "fragmented": 13,
+    "duplicate": 3
+  },
+  "by_decision": {
+    "below": 2440,
+    "abstain": 69,
+    "review": 386
+  },
+  "separate_queue": 81,
+  "distinct_conditions": 580,
+  "usable_conditions": 569,
+  "paired": 563,
+  "a0_yes": 78,
+  "a0_no": 485,
+  "a1_yes_given_a0_no": 19,
+  "both_yes": 59,
+  "gap_within_20": 56,
+  "median_relative_gap_change": 0.0450687,
+  "re_pairable": 78,
+  "other_oscillators_expected_hits": 15.147,
+  "other_oscillators_expected_matches": 4.458,
+  "all_three_late_given_a0_0": {
+    "n": 484,
+    "any": 39,
+    "majority": 16,
+    "all": 7
+  },
+  "all_three_late_given_a0_1": {
+    "n": 78,
+    "any": 69,
+    "majority": 56,
+    "all": 43,
+    "any_gap_match": 64,
+    "majority_gap_match": 52
+  }
+}

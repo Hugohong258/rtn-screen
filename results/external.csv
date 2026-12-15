@@ -1,0 +1,6 @@
+panel,n,review,gap_match,gap_and_time_match,median_relative_error
+all,200,70,67,67,0.0118404
+supported,63,57,57,57,0.0113785
+one_to_three,23,0,0,0,
+no_visible_crossing,27,0,0,0,
+other,87,13,10,10,0.0347541

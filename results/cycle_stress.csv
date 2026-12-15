@@ -1,0 +1,5 @@
+positive,log_period_sd,n,clean_review,corrupt_review,lost,gained,raw_edits,all_affected_bins_masked,median_masked_bins
+0,0.02,250,0,0,0,0,3000,3000,12.0
+1,0.02,250,250,224,26,0,3000,3000,12.0
+0,0.05,250,0,0,0,0,3000,2918,12.0
+1,0.05,250,247,182,65,0,3000,2909,12.0

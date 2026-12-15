@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>RTN • Independent waveform review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#132f40;font:15px/1.45 system-ui, sans-serif}
+main{width:min(1150px,94vw);margin:30px auto}h1{font-size:clamp(22px,3vw,32px);letter-spacing:-.8px;line-height:1.25;margin:6px 0}
+.eyebrow{color:#087369;font-size:12px;font-weight:700;letter-spacing:1.7px;text-transform:uppercase}
+.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.panel{padding:23px 28px;margin:20px 0 16px;background:white;border-radius:15px;border:1px solid #dbe4e7;box-shadow:0 4px 15px #20394905}
+b{font-weight:650}button,select,.file{font:inherit;cursor:pointer;border:1px solid #c5d3da;background:white;color:#123448;padding:8px 14px;border-radius:8px}
+button:hover,.file:hover{background:#eff5f6}button:disabled{opacity:.46;cursor:default}
+button.active,button.primary{background:#066d65;border-color:#066d65;color:white}
+button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid #eb973e;outline-offset:2px}
+.muted,small{color:#526b78}small{font-size:13px}
+#position{font-weight:700;font-variant-numeric:tabular-nums}#progress{font-weight:500}
+#chart{display:block;width:100%;height:clamp(235px,39vh,435px);margin:6px 0 0}
+progress{accent-color:#087369;width:150px;height:8px;border:0}
+#pan{width:min(260px,48vw);accent-color:#087369} .cluster{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:15px 0 20px}.choices button{text-align:left;padding:15px;font-weight:600}
+kbd{font:12px monospace;border:1px solid currentcolor;border-radius:4px;padding:1px 5px;opacity:.8;margin-right:9px}
+p{margin:6px 0}footer{margin-top:20px;font-size:12px;color:#506774}#notice{font-size:13px;min-height:20px;color:#7c4718}
+.file input{position:absolute;width:1px;height:1px;opacity:0}#ask{font-weight:650;font-size:17px}
+#id{font:13px monospace;color:#526b78}
+@media(min-width:651px) and (max-height:800px){main{margin:12px auto}.panel{padding:16px 22px;margin:11px 0}#chart{height:35vh;min-height:205px}.choices{margin:10px 0}.choices button{padding:11px}}
+@media(max-width:650px){main{margin:15px auto}.panel{padding:16px}.choices{grid-template-columns:1fr;gap:7px}.choices button{padding:10px}button,select,.file{font-size:14px;padding:8px 11px}}
+</style>
+</head>
+<body><main>
+<header class="row"><div><div class="eyebrow">RTN screen &nbsp; / &nbsp; independent review</div>
+<h1>Waveform review</h1></div>
+<div class="cluster"><label class="file">Load CSV<input id="restore" type="file" accept=".csv,text/csv"></label><button class="primary" id="save">Export labels</button></div></header>
+<div class="row"><small>Offline session. Export your labels before closing, then load the CSV to resume.</small><span id="notice" role="status"></span></div>
+<section class="panel">
+<div class="row"><div class="cluster"><span id="position"></span><span id="id"></span></div>
+<div class="cluster"><span id="progress"></span><progress id="bar"></progress></div></div>
+<canvas id="chart" aria-label="Relative frequency in percent against elapsed time in milliseconds"></canvas>
+<div class="row"><small>Shift from median frequency (%) &nbsp; · &nbsp; Gaps are excluded intervals.</small>
+<div class="cluster"><label>Zoom <select id="zoom"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+<input type="range" id="pan" min="0" max="100" step="1" value="50" aria-label="Pan across record"></div></div>
+</section>
+<div id="ask">Are there at least four alternating transitions between two sustained levels?</div>
+<p class="muted">Ignore isolated spikes. Treat a lone step, one excursion or obvious periodic switching as no recurrence. Choose unsure if the trace is ambiguous.</p>
+<div class="choices"><button data-label="yes"><kbd>1</kbd>Recurrent</button><button data-label="no"><kbd>2</kbd>No recurrence</button><button data-label="unsure"><kbd>3</kbd>Unsure</button></div>
+<div class="row"><div class="cluster"><button id="prev">← Previous</button><button id="next">Next →</button></div>
+<div class="cluster"><button id="clear">Clear label</button><button id="pending">Next unlabelled</button></div></div>
+<footer>Source data by Semih Ramazanoglu and Alicja Michalowska-Forsyth, TU Graz Repository, DOI 10.3217/92dkj-78y77. CC BY 4.0 (creativecommons.org/licenses/by/4.0/). Cycle records were rebinned, masked and normalized. Review visible switching only. The microscopic cause is unknown.</footer>
+</main>
+<script>
+'use strict';
+const traces=__TRACES__;
+const byId=id=>document.getElementById(id);
+const buttons=Array.from(document.querySelectorAll('[data-label]'));
+let index=0, labels=traces.map(()=>''), dirty=false;
+const colors=['#007868','#224d64','#e3ebed'];
+function plot(){
+ const c=byId('chart'),scale=window.devicePixelRatio||1;
+ const W=c.clientWidth,H=c.clientHeight;
+ c.width=Math.round(W*scale);c.height=Math.round(H*scale);
+ const g=c.getContext('2d');g.scale(scale,scale);
+ const data=traces[index],zoom=+byId('zoom').value,slide=+byId('pan').value/100;
+ const n=data.y.length/zoom,start=Math.round((data.y.length-n)*slide);
+ const seg=data.y.slice(start,start+n),real=seg.filter(x=>x!==null);
+ const lo=real.length?Math.min(...real):0,hi=real.length?Math.max(...real):1;
+ const pad=Math.max(.08*(hi-lo),.0001),yMin=lo-pad,yMax=hi+pad;
+ const left=63,right=W-14,top=18,base=H-49;
+ const xx=i=>left+(right-left)*i/n,yy=y=>top+(base-top)*(yMax-y)/(yMax-yMin);
+ g.font='12px system-ui';g.fillStyle='#516876';g.strokeStyle=colors[2];g.lineWidth=1;
+ g.textAlign='right';
+ for(let i=0;i<=4;i++){
+  const y=yMin+(yMax-yMin)*i/4;
+  g.fillText(Number(y.toPrecision(3)),left-9,yy(y)+4);
+  g.beginPath();g.moveTo(left,yy(y));g.lineTo(right,yy(y));g.stroke();
+ }
+ const ticks=W<560?3:6;
+ for(let i=0;i<=ticks;i++){
+  g.textAlign=i===0?'left':i===ticks?'right':'center';
+  const t=(start+n*i/ticks)*data.dt;g.fillText(Number(t.toPrecision(4)),xx(n*i/ticks),base+20);
+ }
+ g.textAlign='center';g.fillText('Elapsed time (ms)',(left+right)/2,H-5);
+ g.lineJoin='round';g.lineWidth=1.15;g.strokeStyle=colors[1];let live=false;g.beginPath();
+ seg.forEach((v,i)=>{if(v===null){live=false;return}const x=xx(i+.5),y=yy(v);
+ if(live)g.lineTo(x,y);else g.moveTo(x,y);live=true;});g.stroke();
+ byId('pan').disabled=zoom===1;
+}
+function update(){
+ const n=labels.filter(Boolean).length;
+ byId('position').textContent='Trace '+(index+1)+' / '+traces.length;
+ byId('id').textContent=traces[index].uid;
+ byId('bar').max=traces.length;byId('bar').value=n;
+ byId('progress').textContent=n+' labelled';
+ byId('prev').disabled=index===0;byId('next').disabled=index===traces.length-1;
+ byId('pending').disabled=n===traces.length;
+ byId('clear').disabled=!labels[index];
+ buttons.forEach(b=>{const chosen=labels[index]===b.dataset.label;
+ b.classList.toggle('active',chosen);b.setAttribute('aria-pressed',String(chosen));});
+ plot();
+}
+function go(i){
+ if(i<0||i>=traces.length)return;
+ index=i;byId('zoom').value='1';byId('pan').value='50';update();
+}
+function mark(label){
+ dirty=true;labels[index]=label;byId('notice').textContent='Changes pending export';update();
+}
+buttons.forEach(b=>{b.onclick=()=>mark(b.dataset.label);});
+byId('clear').onclick=()=>mark('');
+byId('prev').onclick=()=>go(index-1);
+byId('next').onclick=()=>go(index+1);
+byId('pending').onclick=()=>{
+ for(let d=1;d<=traces.length;d++){
+  const j=(index+d)%traces.length;if(!labels[j]){go(j);return;}
+ }
+};
+byId('pan').oninput=plot;byId('zoom').onchange=plot;
+byId('save').onclick=()=>{
+ const rows=['sample_id,label',...traces.map((t,i)=>t.uid+','+labels[i])];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv'}));
+ a.download='labels-'+traces[0].uid+'.csv';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);dirty=false;
+ byId('notice').textContent='Export requested. Check your downloads.';
+};
+byId('restore').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const lines=(await f.text()).replace(/^\uFEFF/,'').trim().split(/\r?\n/);
+  if(lines.shift()!=='sample_id,label'||lines.length!==traces.length)throw Error();
+  const map=new Map();
+  lines.forEach(row=>{const cells=row.split(',');
+   if(cells.length!==2||!['','yes','no','unsure'].includes(cells[1]))throw Error();
+   map.set(cells[0],cells[1]);});
+  if(traces.some(t=>!map.has(t.uid)))throw Error();
+  if(dirty&&!confirm('Replace unexported labels with this file?'))return;
+  labels=traces.map(t=>map.get(t.uid));dirty=false;
+  byId('notice').textContent='CSV loaded';go(Math.max(0,labels.indexOf('')));
+ }catch(err){byId('notice').textContent='This CSV does not match the review set.';}
+ finally{e.target.value='';}
+};
+window.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||['SELECT','INPUT'].includes(e.target.tagName))return;
+ if(e.key==='ArrowLeft')go(index-1);
+ if(e.key==='ArrowRight')go(index+1);
+ if(['1','2','3'].includes(e.key))buttons[+e.key-1].click();
+});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('resize',plot);update();
+</script>
+</body>
+</html>

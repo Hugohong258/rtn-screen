@@ -1,0 +1,9 @@
+background,ppm,n,original_review,surrogate_review,injected_review,gap_and_time_match,shifted_match
+all,2500,563,77,6,80,15,0
+all,5000,563,77,6,252,192,2
+all,10000,563,77,6,468,423,5
+all,20000,563,77,6,525,495,5
+below,2500,486,0,5,20,15,0
+below,5000,486,0,5,192,187,2
+below,10000,486,0,5,400,397,5
+below,20000,486,0,5,456,452,5

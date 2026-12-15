@@ -1,0 +1,29 @@
+{
+  "seed": 861511,
+  "n_per_family": 2499,
+  "upper_rank": 25,
+  "families": [
+    "white",
+    "ar",
+    "pink",
+    "walk",
+    "drift",
+    "spikes",
+    "one_step",
+    "one_pulse",
+    "short_bursts",
+    "periodic"
+  ],
+  "thresholds": {
+    "score": 1.535604248912402,
+    "persistent_split": 3.81142401668306,
+    "split_snr": 15.06291880742945,
+    "max_jump": 176.25198588688767
+  },
+  "binding": {
+    "score": "ar",
+    "persistent_split": "walk",
+    "split_snr": "one_pulse",
+    "max_jump": "ar"
+  }
+}

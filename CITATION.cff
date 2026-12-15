@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite the source datasets in DATA.md when using their measurements or derived results."
+title: "RTN Screen"
+type: software
+authors:
+  - family-names: Hong
+    given-names: YiXiang
+repository-code: "https://github.com/Hugohong258/rtn-screen"
+abstract: "A CPU-based screen for recurrent two-level changes in ring-oscillator frequency captures with repeatability, timing and injection controls."
+keywords:
+  - random telegraph noise
+  - ring oscillators
+  - signal processing
+  - semiconductor measurements
